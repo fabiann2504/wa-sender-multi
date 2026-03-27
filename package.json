@@ -1,0 +1,17 @@
+{
+  "name": "wa-multi-sender-fabian",
+  "version": "1.0.0",
+  "description": "WA Multi Sender Manual menggunakan Baileys - Dibuat untuk Fabian",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "^7.0.0-rc.9",
+    "express": "^4.21.0",
+    "qrcode-terminal": "^0.12.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

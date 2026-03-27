@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WA Multi Sender - Fabian</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f0f2f5; margin: 0; padding: 20px; }
+    .container { max-width: 800px; margin: auto; background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+    h1 { text-align: center; color: #25D366; }
+    .card { background: #f8f9fa; padding: 20px; border-radius: 10px; margin: 15px 0; }
+    input, textarea { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; margin-bottom: 10px; }
+    button { background: #25D366; color: white; padding: 14px; border: none; border-radius: 8px; font-size: 16px; cursor: pointer; width: 100%; margin: 8px 0; }
+    button:hover { background: #128C7E; }
+    .pairing-code { font-size: 32px; font-weight: bold; letter-spacing: 8px; text-align: center; background: #e9f5e9; padding: 20px; border-radius: 10px; color: #25D366; margin: 15px 0; }
+    .status { padding: 12px; border-radius: 8px; text-align: center; font-weight: bold; }
+    .connected { background: #d4edda; color: #155724; }
+    .log { margin-top: 20px; max-height: 300px; overflow-y: auto; background: #f8f9fa; padding: 15px; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>WA Multi Sender Manual</h1>
+    <p style="text-align:center; color:#666;">Dibuat oleh Fabian</p>
+
+    <div id="status" class="status">Menghubungkan ke WhatsApp...</div>
+
+    <!-- Bagian Pairing Code -->
+    <div class="card">
+      <h3>1. Generate Pairing Code</h3>
+      <label>Masukkan Nomor WhatsApp Kamu (contoh: 6281234567890)</label>
+      <input type="text" id="myPhone" placeholder="628xxxxxxxxxx" />
+      <button onclick="requestPairingCode()">Generate Pairing Code</button>
+
+      <div id="pairingDisplay" class="pairing-code" style="display:none;"></div>
+      <p id="pairingInstruction" style="display:none; text-align:center; color:#555;">
+        Buka WhatsApp di HP kamu → Pengaturan → Perangkat Tertaut → <strong>"Tautkan dengan nomor telepon"</strong><br>
+        Masukkan kode di atas.
+      </p>
+    </div>
+
+    <!-- Bagian Kirim Pesan -->
+    <div class="card">
+      <h3>2. Kirim Pesan</h3>
+      <label>Nomor Tujuan (satu nomor per baris)</label>
+      <textarea id="numbers" rows="6" placeholder="6281234567890&#10;6289876543210"></textarea>
+
+      <label>Pesan (default ayat Al-Quran tentang menipu)</label>
+      <textarea id="message" rows="10"></textarea>
+
+      <button onclick="sendMessages()">Kirim ke Semua Nomor</button>
+    </div>
+
+    <div id="log" class="log"></div>
+  </div>
+
+  <script>
+    const defaultMsg = `Assalamu'alaikum,
+
+Allah ﷻ berfirman:
+
+وَمِنَ النَّاسِ مَنْ يُعْجِبُكَ قَوْلُهُ فِي الْحَيَاةِ الدُّنْيَا وَيُشْهِدُ اللَّهَ عَلَىٰ مَا فِي قَلْبِهِ وَهُوَ أَلَدُّ الْخِصَامِ
+
+"Dan di antara manusia ada orang yang ucapannya tentang kehidupan dunia menarik hatimu, dan dia bersaksi kepada Allah atas apa yang ada dalam hatinya, padahal dia adalah penentang yang paling keras." (QS. Al-Baqarah: 204)
+
+إِنَّ الْمُنَافِقِينَ يُخَادِعُونَ اللَّهَ وَهُوَ خَادِعُهُمْ
+
+"Sesungguhnya orang-orang munafik itu hendak menipu Allah, tetapi Allahlah yang menipu mereka." (QS. An-Nisa: 142)
+
+Semoga Allah memberikan hidayah...`;
+
+    document.getElementById('message').value = defaultMsg;
+
+    async function requestPairingCode() {
+      const phone = document.getElementById('myPhone').value.trim();
+      const statusDiv = document.getElementById('status');
+      const pairingDisplay = document.getElementById('pairingDisplay');
+      const instruction = document.getElementById('pairingInstruction');
+
+      if (!phone) return alert('Masukkan nomor WhatsApp kamu!');
+
+      statusDiv.textContent = 'Sedang generate pairing code...';
+      statusDiv.className = 'status';
+
+      try {
+        const res = await fetch('/request-pairing', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ phoneNumber: phone })
+        });
+
+        const data = await res.json();
+
+        if (data.success) {
+          pairingDisplay.textContent = data.pairingCode;
+          pairingDisplay.style.display = 'block';
+          instruction.style.display = 'block';
+          statusDiv.textContent = '✅ Pairing code siap! Masukkan di WhatsApp HP kamu.';
+          statusDiv.className = 'status connected';
+        } else {
+          alert(data.message);
+        }
+      } catch (err) {
+        alert('Error: ' + err.message);
+      }
+    }
+
+    async function sendMessages() {
+      const numbersText = document.getElementById('numbers').value.trim();
+      const message = document.getElementById('message').value.trim();
+      const logDiv = document.getElementById('log');
+
+      if (!numbersText) return alert('Masukkan nomor tujuan!');
+
+      const numbers = numbersText.split('\n').map(n => n.trim()).filter(n => n);
+
+      logDiv.innerHTML = '<p><strong>Proses pengiriman dimulai...</strong></p>';
+
+      try {
+        const res = await fetch('/send', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ numbers, message })
+        });
+
+        const data = await res.json();
+        let html = `<p><strong>${data.message}</strong></p><ul>`;
+
+        data.results.forEach(r => {
+          if (r.status === 'success') {
+            html += `<li style="color:green;">✅ ${r.number} - Berhasil</li>`;
+          } else {
+            html += `<li style="color:red;">❌ ${r.number} - Gagal</li>`;
+          }
+        });
+        html += '</ul>';
+        logDiv.innerHTML += html;
+      } catch (err) {
+        logDiv.innerHTML += `<p style="color:red;">Error: ${err.message}</p>`;
+      }
+    }
+  </script>
+</body>
+</html>
